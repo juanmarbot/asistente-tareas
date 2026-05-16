@@ -13,8 +13,9 @@ node_modules/
 *.log
 npm-debug.log*
 
-# Claude Code local settings
+# Claude Code local settings and memory
 .claude/
+memory/
 
 # OS
 .DS_Store
