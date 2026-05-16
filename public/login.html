@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskAI — Iniciar sesión</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <style>
+        :root {
+            --bg:    #070B14;
+            --card:  #111827;
+            --input: #0F1829;
+            --grad:  linear-gradient(135deg,#8B5CF6,#6366F1);
+            --pglow: rgba(139,92,246,0.22);
+            --pg2:   rgba(139,92,246,0.10);
+            --text:  #F9FAFB;
+            --t2:    #94A3B8;
+            --t3:    #4B5A72;
+            --t4:    #2A3347;
+            --b:     rgba(255,255,255,0.065);
+            --ba:    rgba(139,92,246,0.32);
+            --pl:    #A78BFA;
+            --r:     9px;
+        }
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .orb { position: fixed; border-radius: 50%; pointer-events: none; filter: blur(90px); }
+        .o1  { top: -15%; left: 15%; width: 500px; height: 500px; background: radial-gradient(circle, rgba(139,92,246,.09), transparent 68%); animation: fl 20s ease-in-out infinite; }
+        .o2  { bottom: -20%; right: 10%; width: 560px; height: 560px; background: radial-gradient(circle, rgba(99,102,241,.07), transparent 68%); animation: fl 26s ease-in-out infinite reverse; }
+        @keyframes fl { 0%,100% { transform: translate(0,0) } 50% { transform: translate(28px,-22px) } }
+
+        .wrap { position: relative; z-index: 1; width: 100%; max-width: 420px; padding: 20px; }
+
+        .logo-row { display: flex; align-items: center; gap: 11px; margin-bottom: 32px; justify-content: center; }
+        .gem {
+            width: 40px; height: 40px; background: var(--grad); border-radius: 12px;
+            display: flex; align-items: center; justify-content: center; font-size: 19px;
+            box-shadow: 0 0 24px var(--pglow), 0 4px 14px rgba(0,0,0,.5);
+            position: relative; overflow: hidden; flex-shrink: 0;
+        }
+        .gem::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 50%; background: rgba(255,255,255,.12); border-radius: 12px 12px 0 0; }
+        .brand { font-size: 20px; font-weight: 800; background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: -.4px; }
+
+        .card {
+            background: rgba(17,24,39,.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--b);
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 24px 70px rgba(0,0,0,.6), 0 0 50px rgba(139,92,246,.1);
+        }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 2px; background: rgba(255,255,255,.04); padding: 3px; border-radius: var(--r); border: 1px solid var(--b); margin-bottom: 28px; }
+        .tab {
+            flex: 1; padding: 8px; border-radius: 7px; border: none; background: none;
+            color: var(--t3); font-size: 13.5px; font-weight: 600; font-family: 'Inter', sans-serif;
+            cursor: pointer; transition: all .2s ease;
+        }
+        .tab.active { background: var(--grad); color: #fff; box-shadow: 0 2px 12px var(--pglow); }
+        .tab:not(.active):hover { color: var(--t2); background: rgba(255,255,255,.05); }
+
+        /* Fields */
+        .field { margin-bottom: 16px; }
+        .field label { display: block; font-size: 11px; font-weight: 700; color: var(--t3); text-transform: uppercase; letter-spacing: .09em; margin-bottom: 7px; }
+
+        .inp-wrap { position: relative; }
+        .inp {
+            width: 100%; padding: 13px 14px;
+            background: var(--input); border: 1px solid var(--b); border-radius: var(--r);
+            color: var(--text); font-size: 14px; font-family: 'Inter', sans-serif;
+            outline: none; transition: border-color .2s, box-shadow .2s;
+        }
+        .inp::placeholder { color: var(--t4); }
+        .inp:focus { border-color: var(--ba); box-shadow: 0 0 0 3px var(--pg2); }
+        .inp.has-toggle { padding-right: 42px; }
+
+        .toggle-pw {
+            position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; color: var(--t3); cursor: pointer;
+            font-size: 15px; padding: 4px; line-height: 1;
+        }
+        .toggle-pw:hover { color: var(--t2); }
+
+        /* Hidden field */
+        #confirmField { display: none; }
+
+        /* Submit */
+        .btn-pri {
+            width: 100%; padding: 14px; background: var(--grad); border: none; border-radius: var(--r);
+            color: #fff; font-size: 15px; font-weight: 700; font-family: 'Inter', sans-serif;
+            cursor: pointer; transition: transform .15s ease, box-shadow .15s ease;
+            box-shadow: 0 4px 24px rgba(139,92,246,.38); letter-spacing: .01em; margin-top: 4px;
+        }
+        .btn-pri:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 32px rgba(139,92,246,.48); }
+        .btn-pri:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+        /* Messages */
+        .msg {
+            padding: 10px 13px; border-radius: var(--r);
+            font-size: 13px; font-weight: 500; margin-bottom: 14px;
+            display: none; align-items: center; gap: 8px;
+        }
+        .msg-err { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.28); color: #FCA5A5; }
+        .msg-ok  { background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.28); color: #6EE7B7; }
+
+        .divider    { height: 1px; background: var(--b); margin: 20px 0; }
+        .help-text  { font-size: 12px; color: var(--t4); text-align: center; line-height: 1.5; }
+
+        .footer-links { margin-top: 22px; text-align: center; font-size: 12.5px; color: var(--t3); }
+        .footer-links a { color: var(--pl); text-decoration: none; font-weight: 600; }
+        .footer-links a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<div class="orb o1"></div>
+<div class="orb o2"></div>
+
+<div class="wrap">
+    <div class="logo-row">
+        <div class="gem">✦</div>
+        <span class="brand">TaskAI</span>
+    </div>
+
+    <div class="card">
+        <div class="tabs">
+            <button type="button" class="tab active" id="tabLogin">Iniciar sesión</button>
+            <button type="button" class="tab"         id="tabReg">Crear cuenta</button>
+        </div>
+
+        <div class="msg msg-err" id="msgErr"></div>
+        <div class="msg msg-ok"  id="msgOk"></div>
+
+        <form id="authForm" novalidate>
+            <div class="field">
+                <label for="emailInp">Correo electrónico</label>
+                <input id="emailInp" class="inp" type="email" placeholder="tu@correo.com" autocomplete="email" />
+            </div>
+
+            <div class="field">
+                <label for="passInp">Contraseña</label>
+                <div class="inp-wrap">
+                    <input id="passInp" class="inp has-toggle" type="password" placeholder="Mínimo 6 caracteres" autocomplete="current-password" />
+                    <button type="button" class="toggle-pw" id="pwToggle" aria-label="Mostrar contraseña">👁</button>
+                </div>
+            </div>
+
+            <div class="field" id="confirmField">
+                <label for="confirmInp">Confirmar contraseña</label>
+                <div class="inp-wrap">
+                    <input id="confirmInp" class="inp" type="password" placeholder="Repite tu contraseña" autocomplete="new-password" />
+                </div>
+            </div>
+
+            <button type="submit" class="btn-pri" id="submitBtn">Iniciar sesión →</button>
+        </form>
+
+        <div class="divider"></div>
+        <p class="help-text">Al registrarte aceptas nuestros términos de uso.<br>Supabase gestiona la autenticación de forma segura.</p>
+    </div>
+
+    <div class="footer-links">
+        <a href="/pricing.html">Ver planes y precios</a>
+        &nbsp;·&nbsp;
+        <a href="https://console.anthropic.com" target="_blank">API de Claude</a>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    let mode     = 'login';
+    let sbClient = null;
+
+    /* ── Supabase init ── */
+    fetch('/api/config')
+        .then(function (r) { return r.json(); })
+        .then(function (cfg) {
+            sbClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+            return sbClient.auth.getSession();
+        })
+        .then(function (res) {
+            if (res.data && res.data.session) {
+                window.location.replace('/');
+            }
+        })
+        .catch(function () {
+            showErr('No se pudo conectar al servidor. ¿Está corriendo el backend?');
+        });
+
+    /* ── Element refs ── */
+    var tabLogin     = document.getElementById('tabLogin');
+    var tabReg       = document.getElementById('tabReg');
+    var authForm     = document.getElementById('authForm');
+    var emailInp     = document.getElementById('emailInp');
+    var passInp      = document.getElementById('passInp');
+    var pwToggle     = document.getElementById('pwToggle');
+    var confirmField = document.getElementById('confirmField');
+    var confirmInp   = document.getElementById('confirmInp');
+    var submitBtn    = document.getElementById('submitBtn');
+    var msgErr       = document.getElementById('msgErr');
+    var msgOk        = document.getElementById('msgOk');
+
+    /* ── Tab switching ── */
+    tabLogin.addEventListener('click', function () { switchTab('login'); });
+    tabReg.addEventListener('click',   function () { switchTab('register'); });
+
+    function switchTab(tab) {
+        mode = tab;
+        tabLogin.classList.toggle('active', tab === 'login');
+        tabReg.classList.toggle('active',   tab === 'register');
+        submitBtn.textContent = tab === 'login' ? 'Iniciar sesión →' : 'Crear cuenta →';
+        passInp.autocomplete  = tab === 'login' ? 'current-password' : 'new-password';
+        confirmField.style.display = tab === 'register' ? 'block' : 'none';
+        if (tab === 'login') confirmInp.value = '';
+        hideMessages();
+        emailInp.focus();
+    }
+
+    /* ── Password toggle ── */
+    pwToggle.addEventListener('click', function () {
+        var isPassword = passInp.type === 'password';
+        passInp.type        = isPassword ? 'text' : 'password';
+        pwToggle.textContent = isPassword ? '🙈' : '👁';
+    });
+
+    /* ── Form submit ── */
+    authForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        hideMessages();
+
+        var email   = emailInp.value.trim();
+        var pass    = passInp.value;
+        var confirm = confirmInp.value;
+
+        if (!email) { showErr('Ingresa tu correo electrónico'); return; }
+        if (pass.length < 6) { showErr('La contraseña debe tener al menos 6 caracteres'); return; }
+        if (mode === 'register' && pass !== confirm) { showErr('Las contraseñas no coinciden'); return; }
+        if (!sbClient) { showErr('Servidor no disponible, recarga la página'); return; }
+
+        submitBtn.disabled    = true;
+        submitBtn.textContent = 'Cargando...';
+
+        var authPromise = mode === 'login'
+            ? sbClient.auth.signInWithPassword({ email: email, password: pass })
+            : sbClient.auth.signUp({ email: email, password: pass });
+
+        authPromise
+            .then(function (res) {
+                if (res.error) throw res.error;
+                if (res.data && res.data.session) {
+                    window.location.replace('/');
+                } else {
+                    showOk('¡Cuenta creada! Revisa tu correo para confirmar tu cuenta y luego inicia sesión.');
+                }
+            })
+            .catch(function (err) {
+                var msgs = {
+                    'Invalid login credentials':               'Correo o contraseña incorrectos',
+                    'Email not confirmed':                     'Confirma tu correo antes de iniciar sesión',
+                    'User already registered':                 'Este correo ya está registrado. Inicia sesión.',
+                    'Password should be at least 6 characters': 'La contraseña debe tener mínimo 6 caracteres'
+                };
+                showErr(msgs[err.message] || err.message);
+            })
+            .finally(function () {
+                submitBtn.disabled    = false;
+                submitBtn.textContent = mode === 'login' ? 'Iniciar sesión →' : 'Crear cuenta →';
+            });
+    });
+
+    /* ── Helpers ── */
+    function showErr(msg) {
+        msgErr.textContent  = '⚠️ ' + msg;
+        msgErr.style.display = 'flex';
+        msgOk.style.display  = 'none';
+    }
+    function showOk(msg) {
+        msgOk.textContent   = '✓ ' + msg;
+        msgOk.style.display  = 'flex';
+        msgErr.style.display = 'none';
+    }
+    function hideMessages() {
+        msgErr.style.display = 'none';
+        msgOk.style.display  = 'none';
+    }
+});
+</script>
+</body>
+</html>
